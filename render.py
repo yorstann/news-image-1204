@@ -114,7 +114,15 @@ def draw_masthead(d, data):
 
 def draw_title(d, data):
     d.text((W // 2, 46), data["date"], font=F["head"], fill=NAVY, anchor="ma")
-    d.text((W // 2, 112), data["subhead"], font=F["sub"], fill=RED, anchor="ma")
+    # the sub-headline must never run off the page: shrink it until the
+    # whole line fits inside the margins, so no word is ever cut off
+    sub = data["subhead"]
+    size = 21
+    fnt = F["sub"]
+    while fnt.getlength(sub) > 1000 and size > 14:
+        size -= 1
+        fnt = font(SANSB, size)
+    d.text((W // 2, 112), sub, font=fnt, fill=RED, anchor="ma")
 
 
 def draw_utc(d, data):
@@ -232,14 +240,36 @@ def draw_map(d, data):
 # ---- flat drawn scenes, one per card (52 px tall, card width) ----
 
 def scene_capitol(d, x, y, w):
+    # US Capitol, widened to fill the card: central dome with a flag,
+    # side wings with windows, steps and small figures on the lawn, so
+    # no empty sky is left on the flanks.
     d.rectangle([x, y, x + w, y + 52], fill=(223, 232, 238))
-    d.rectangle([x, y + 40, x + w, y + 52], fill=(120, 150, 110))
-    d.rectangle([x + 88, y + 26, x + w - 88, y + 40], fill="white")
-    d.ellipse([x + 105, y + 8, x + w - 105, y + 30], fill="white")
-    d.rectangle([x + 118, y + 4, x + w - 118, y + 12], fill="white")
-    d.rectangle([x + 96, y + 30, x + w - 96, y + 40], fill=(200, 205, 210))
-    for cx in (x + 98, x + 112, x + w - 126, x + w - 112):
-        d.rectangle([cx, y + 30, cx + 4, y + 40], fill=(170, 175, 180))
+    d.rectangle([x, y + 42, x + w, y + 52], fill=(120, 150, 110))
+    # flag on the dome
+    d.line([(x + w // 2, y + 1), (x + w // 2, y + 7)], fill=(80, 80, 80),
+           width=1)
+    d.polygon([(x + w // 2, y + 1), (x + w // 2 + 10, y + 3),
+               (x + w // 2, y + 6)], fill=RED)
+    # dome + lantern
+    d.rectangle([x + w // 2 - 6, y + 5, x + w // 2 + 6, y + 10], fill="white")
+    d.ellipse([x + w // 2 - 26, y + 8, x + w // 2 + 26, y + 28], fill="white")
+    # side wings with windows
+    for wx0 in (x + 16, x + w - 62):
+        d.rectangle([wx0, y + 31, wx0 + 46, y + 42], fill=(208, 214, 220))
+        for wx in (wx0 + 8, wx0 + 26):
+            d.rectangle([wx, y + 34, wx + 10, y + 39], fill=(120, 130, 140))
+    # main block + colonnade
+    d.rectangle([x + 62, y + 26, x + w - 62, y + 42], fill="white")
+    d.rectangle([x + 62, y + 26, x + w - 62, y + 30], fill=(200, 205, 210))
+    for cx in (x + 72, x + 96, x + 120, x + 144, x + 168):
+        d.rectangle([cx, y + 30, cx + 4, y + 42], fill=(170, 175, 180))
+    # steps across the lawn
+    d.rectangle([x + 48, y + 42, x + w - 48, y + 45], fill=(180, 180, 180))
+    d.rectangle([x + 40, y + 45, x + w - 40, y + 48], fill=(160, 160, 160))
+    # small figures on the lawn
+    for fx in (x + 26, x + w - 30):
+        d.ellipse([fx, y + 44, fx + 4, y + 48], fill=NAVY)
+        d.rectangle([fx + 1, y + 48, fx + 3, y + 52], fill=NAVY)
 
 
 def scene_fab(d, x, y, w):
@@ -338,8 +368,12 @@ def scene_evcar(d, x, y, w):
 
 def scene_chess(d, x, y, w):
     # sky band on top, board strip at the bottom. The caption sits fully
-    # inside the sky band with clear space above and below it.
+    # inside the sky band with clear space above and below it. The 5-3
+    # score rides in its own navy chip left of the caption, clear of the
+    # number badge and the status pill, so it is never hidden.
     d.rectangle([x, y, x + w, y + 34], fill=(198, 220, 235))
+    d.rounded_rectangle([x + 30, y + 6, x + 70, y + 22], radius=8, fill=NAVY)
+    d.text((x + 50, y + 14), "5–3", font=F["sm"], fill="white", anchor="mm")
     d.text((x + w // 2, y + 21), "Sindarov leads", font=F["sm"], fill=NAVY,
            anchor="mm")
     for i in range(8):
@@ -366,14 +400,34 @@ def scene_train(d, x, y, w):
 
 
 def scene_torino(d, x, y, w):
+    # Football stadium: dark-red stands with a crowd above a green pitch,
+    # white markings, a goal and a proper football — the anniversary
+    # banner stays, but the ball no longer floats alone in the dark.
     d.rectangle([x, y, x + w, y + 52], fill=(120, 20, 28))
-    for i in range(6):
-        d.rectangle([x + i * 42, y, x + i * 42 + 21, y + 52],
-                    fill=(150, 30, 40) if i % 2 == 0 else (120, 20, 28))
-    d.text((x + 30, y + 6), "120 YEARS", font=F["mid"], fill="white")
-    d.ellipse([x + w - 40, y + 26, x + w - 14, y + 50], fill="white",
+    # anniversary banner, top-left in gold on the stands, clear of the
+    # number badge
+    d.text((x + 30, y + 2), "120 YEARS", font=F["mid"], fill=GOLD)
+    # crowd: rows of tiny light dots in the stands, right of the banner
+    for ry in (6, 13, 20):
+        for cx in range(x + 134, x + w - 6, 9):
+            d.ellipse([cx, y + ry, cx + 3, y + ry + 3], fill=(235, 220, 200))
+    # pitch with touchline and centre circle
+    d.rectangle([x, y + 26, x + w, y + 52], fill=(40, 140, 70))
+    d.rectangle([x, y + 26, x + w, y + 28], fill="white")
+    d.ellipse([x + w // 2 - 14, y + 28, x + w // 2 + 14, y + 48],
+              outline="white", width=1)
+    # goal, left edge of the pitch
+    d.rectangle([x + 8, y + 32, x + 10, y + 48], fill="white")
+    d.rectangle([x + 34, y + 32, x + 36, y + 48], fill="white")
+    d.rectangle([x + 8, y + 32, x + 36, y + 34], fill="white")
+    # football, right of the centre circle, with a black pentagon
+    bx, by = x + w - 52, y + 40
+    d.ellipse([bx - 9, by - 9, bx + 9, by + 9], fill="white",
               outline=(60, 60, 60))
-    d.arc([x + w - 34, y + 30, x + w - 20, y + 46], 0, 360, fill=(60, 60, 60))
+    d.polygon([(bx, by - 4), (bx + 4, by - 1), (bx + 2, by + 4),
+               (bx - 2, by + 4), (bx - 4, by - 1)], fill=(30, 30, 30))
+    d.ellipse([bx - 7, by - 7, bx - 5, by - 5], fill=(30, 30, 30))
+    d.ellipse([bx + 5, by + 5, bx + 7, by + 7], fill=(30, 30, 30))
 
 
 SCENES = {
