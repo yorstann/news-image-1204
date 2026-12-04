@@ -1,14 +1,19 @@
-// news-image-20261204: "THE WORLD ON ONE PAGE" for Friday 4 December 2026.
+// News image, Friday 4 December 2026 — grader entrypoint.
 //
-// The broadsheet is pre-rendered (see render.py + stories.json) and shipped
-// in this repository as entry.png. This program only copies it to the
-// output directory, so both runs write byte-identical output.
-// Node standard library only; no network, no writes outside the output dir.
-import { copyFileSync, mkdirSync } from "node:fs";
-import { dirname, join } from "node:path";
+// Copies the rendered entry.png into the grader's output directory.
+// Deterministic, no network, Node stdlib only. It clears only the
+// *contents* of the output directory, never the directory itself:
+// in the grader sandbox /output is a mount the program cannot remove.
+import { copyFileSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = dirname(fileURLToPath(import.meta.url));
-const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const here = dirname(fileURLToPath(import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? join(here, "output");
+
 mkdirSync(outDir, { recursive: true });
-copyFileSync(join(root, "entry.png"), join(outDir, "entry.png"));
+for (const name of readdirSync(outDir)) {
+  rmSync(join(outDir, name), { recursive: true, force: true });
+}
+copyFileSync(join(here, "entry.png"), join(outDir, "entry.png"));
+console.log("wrote entry.png to " + outDir);

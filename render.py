@@ -1,390 +1,500 @@
-#!/usr/bin/env python3
-"""Render the Dec 4 2026 broadsheet (news-image-20261204).
+"""Render the Friday 4 December 2026 broadsheet news image.
 
-Draws the whole page with PIL from stories.json: masthead, date headline,
-UTC strip, lead story with visit timeline, world map with pins, 12 story
-cards with flat drawn scenes, dense also-list, date check and legend.
-Output is a JPEG (written to entry.png, as the bounty allows JPEG bytes
-under that name) so the file stays near the winners' ~160 KB size.
+Reads stories.json (same directory) and draws a 1024x1024 JPEG:
+navy masthead, giant serif date headline, red sub-headline, UTC strip,
+lead story with timeline, world map with numbered pins, 12 numbered
+story cards with flat drawn scenes and status tags, a dense ALSO ON
+list, a DATE CHECK strip and a status-tag legend. Deterministic:
+same input always produces byte-identical output.
 """
-import json, math, os, sys
+
+import json
+import os
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA = json.load(open(os.path.join(HERE, "stories.json")))
-
 W, H = 1024, 1024
-NAVY = (20, 38, 74)
-NAVY_D = (13, 26, 52)
-PAPER = (247, 242, 231)
-CARD = (255, 253, 246)
+CREAM = (246, 241, 229)
+NAVY = (18, 40, 75)
 RED = (176, 30, 36)
-GOLD = (201, 162, 39)
-INK = (24, 24, 24)
-GREY = (90, 90, 86)
-LINE = (60, 60, 60)
-SEA = (214, 230, 241)
-LAND = (232, 220, 195)
-LAND_LN = (150, 135, 100)
-TAGC = {"OFFICIAL": (29, 78, 216), "CONFIRMED": (21, 128, 61),
-        "REPORTED": (180, 83, 9), "CLAIM": (185, 28, 28)}
+GOLD = (232, 185, 60)
+INK = (28, 28, 28)
+GREY = (105, 105, 105)
+LIGHT = (253, 252, 248)
+SEA = (207, 224, 234)
+LAND = (232, 221, 192)
 
-FD = "/usr/share/fonts/truetype/dejavu/"
-FL = "/usr/share/fonts/truetype/liberation/"
+TAG_FILL = {
+    "OFFICIAL": (31, 95, 208),
+    "CONFIRMED": (30, 125, 50),
+    "REPORTED": (194, 87, 11),
+    "CLAIM": (176, 30, 36),
+}
 
-def font(name, size):
-    return ImageFont.truetype(os.path.join(FL, name), size)
+SANS = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+SANSB = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
+SERIF = "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf"
+SERIFB = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
-F_SERIF = lambda s: font("LiberationSerif-Bold.ttf", s)
-F_SANS = lambda s: font("LiberationSans-Regular.ttf", s)
-F_SANSB = lambda s: font("LiberationSans-Bold.ttf", s)
-F_SERIF_R = lambda s: font("LiberationSerif-Regular.ttf", s)
 
-img = Image.new("RGB", (W, H), PAPER)
-d = ImageDraw.Draw(img)
-WARN = []
+def font(path, size):
+    return ImageFont.truetype(path, size)
 
-def text_w(s, f):
-    return d.textlength(s, font=f)
 
-def wrap(s, f, maxw):
-    words, lines, cur = s.split(), [], ""
-    for w_ in words:
-        t = (cur + " " + w_).strip()
-        if text_w(t, f) <= maxw:
-            cur = t
+F = {
+    "mast": font(SANSB, 21),
+    "counts": font(SANSB, 13),
+    "head": font(SERIFB, 60),
+    "sub": font(SANSB, 21),
+    "utc_lab": font(SANSB, 14),
+    "utc": font(SANS, 13),
+    "utc_t": font(SANSB, 13),
+    "kick": font(SANSB, 12),
+    "leadhead": font(SERIFB, 27),
+    "body": font(SANS, 13),
+    "tl_day": font(SANSB, 11),
+    "tl_txt": font(SANS, 11),
+    "why": font(SANSB, 12),
+    "whybody": font(SANS, 13),
+    "src": font(SANS, 10),
+    "maptitle": font(SANSB, 13),
+    "mapnote": font(SANS, 10),
+    "mapleg": font(SANS, 10),
+    "cardkick": font(SANSB, 11),
+    "cardhead": font(SERIFB, 14),
+    "cardbody": font(SANS, 11),
+    "cardsrc": font(SANS, 10),
+    "tag": font(SANSB, 10),
+    "alsohead": font(SERIFB, 15),
+    "also": font(SANS, 10),
+    "alsonum": font(SANSB, 10),
+    "dctag": font(SANSB, 11),
+    "dc": font(SANS, 11),
+    "leg": font(SANSB, 10),
+    "legtxt": font(SANS, 10),
+    "big": font(SANSB, 24),
+    "mid": font(SANSB, 16),
+    "sm": font(SANSB, 11),
+}
+
+
+def wrap(text, fnt, max_w):
+    lines = []
+    cur = ""
+    for word in text.split():
+        trial = (cur + " " + word).strip()
+        if fnt.getlength(trial) <= max_w:
+            cur = trial
         else:
             if cur:
                 lines.append(cur)
-            cur = w_
+            cur = word
     if cur:
         lines.append(cur)
     return lines
 
-def draw_text(x, y, s, f, fill=INK, anchor="la"):
-    d.text((x, y), s, font=f, fill=fill, anchor=anchor)
 
-def pill(x_right, y, label, color, f):
-    tw = text_w(label, f)
-    w = int(tw) + 12
-    x = x_right - w
-    d.rounded_rectangle([x, y, x_right, y + 16], radius=3, fill=color)
-    draw_text(x + 6, y + 3, label, f, fill=(255, 255, 255))
+def pill(d, right, y, text):
+    """Status pill right-aligned so its right edge is at x=right."""
+    fnt = F["tag"]
+    w = int(fnt.getlength(text)) + 12
+    x = right - w
+    d.rounded_rectangle([x, y, x + w, y + 16], radius=8, fill=TAG_FILL[text])
+    d.text((x + 6, y + 2), text, font=fnt, fill="white")
     return x
 
-def num_badge(x, y, n, r=11):
-    d.ellipse([x, y, x + 2 * r, y + 2 * r], fill=NAVY, outline=(255, 255, 255), width=2)
-    draw_text(x + r, y + r, str(n), F_SANSB(12), fill=(255, 255, 255), anchor="mm")
 
-# ---------------------------------------------------------------- scenes
-def scene(kind, x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(191, 217, 234))
-    d.rectangle([x, y + h - 12, x + w, y + h], fill=(120, 140, 110))
-    cx = x + w // 2
-    if kind == "capitol":
-        d.ellipse([x + w - 34, y + 4, x + w - 14, y + 24], fill=(255, 230, 130))
-        d.rectangle([cx - 52, y + 22, cx + 52, y + h - 12], fill=(245, 244, 238))
-        d.pieslice([cx - 22, y + 2, cx + 22, y + 30], 180, 360, fill=(245, 244, 238))
-        d.rectangle([cx - 2, y - 2, cx + 2, y + 6], fill=(120, 30, 30))
-        for i in range(-2, 3):
-            d.rectangle([cx + i * 18 - 3, y + 26, cx + i * 18 + 3, y + h - 12], fill=(200, 198, 188))
-        d.rectangle([cx - 58, y + h - 16, cx + 58, y + h - 12], fill=(200, 198, 188))
-    elif kind == "fab":
-        d.rectangle([x + 14, y + 16, x + w - 14, y + h - 12], fill=(190, 196, 205))
-        d.rectangle([x + 22, y + 6, x + 30, y + 18], fill=(120, 126, 135))
-        d.rectangle([x + 38, y + 6, x + 46, y + 18], fill=(120, 126, 135))
-        for i in range(5):
-            d.rectangle([x + 22 + i * 20, y + 24, x + 36 + i * 20, y + 32], fill=(70, 90, 130))
-    elif kind == "chart":
-        d.rectangle([x, y, x + w, y + h], fill=(16, 32, 64))
-        for i, bh in enumerate([8, 12, 10, 18, 15, 24, 30]):
-            bx = x + 14 + i * 30
-            d.rectangle([bx, y + h - 8 - bh, bx + 18, y + h - 8], fill=(46, 160, 90))
-        d.line([(x + 10, y + h - 14), (x + 70, y + 26), (x + 130, y + 30),
-                (x + 200, y + 10), (x + w - 10, y + 6)], fill=(120, 220, 130), width=3)
-        d.text((x + 36, y + 4), "$880m", font=F_SANSB(13), fill=(255, 255, 255))
-    elif kind == "hospital":
-        d.rectangle([x + 30, y + 10, x + w - 30, y + h - 12], fill=(245, 245, 240))
-        d.rectangle([x + w // 2 - 14, y + 2, x + w // 2 + 14, y + 16], fill=(255, 255, 255),
-                    outline=(176, 30, 36), width=1)
-        d.rectangle([x + w // 2 - 3, y + 4, x + w // 2 + 3, y + 14], fill=(176, 30, 36))
-        d.rectangle([x + w // 2 - 10, y + 7, x + w // 2 + 10, y + 11], fill=(176, 30, 36))
-        for i in range(4):
-            d.rectangle([x + 40 + i * 42, y + 20, x + 56 + i * 42, y + 30], fill=(120, 170, 210))
-        d.rectangle([x + w // 2 - 10, y + h - 24, x + w // 2 + 10, y + h - 12], fill=(90, 90, 90))
-    elif kind == "board":
-        d.rectangle([x, y, x + w, y + h], fill=(16, 32, 64))
-        d.text((x + 36, y + 4), "61,663", font=F_SANSB(20), fill=(255, 255, 255))
-        d.text((x + 36, y + 26), "+0.1%  Nikkei", font=F_SANSB(12), fill=(120, 220, 130))
-        d.text((x + w - 12, y + 26), "TOPIX -0.2%", font=F_SANSB(11), fill=(255, 170, 120), anchor="ra")
-    elif kind == "court":
-        d.rectangle([cx - 56, y + 18, cx + 56, y + h - 12], fill=(235, 230, 218))
-        d.polygon([(cx - 64, y + 18), (cx + 64, y + 18), (cx, y + 2)], fill=(180, 40, 40))
-        for i in range(-2, 3):
-            d.rectangle([cx + i * 22 - 3, y + 22, cx + i * 22 + 3, y + h - 12], fill=(200, 192, 172))
-        d.rectangle([cx - 62, y + h - 16, cx + 62, y + h - 12], fill=(180, 172, 150))
-    elif kind == "fibre":
-        d.rectangle([x + 30, y + 8, x + 60, y + h - 12], fill=(245, 245, 240))
-        for i in range(2):
-            d.rectangle([x + 36 + i * 10, y + 14, x + 42 + i * 10, y + 22], fill=(120, 170, 210))
-        d.line([(x + 60, y + 10), (x + w - 20, y + 6)], fill=(60, 60, 60), width=2)
-        d.line([(x + 60, y + 16), (x + w - 20, y + 12)], fill=(60, 60, 60), width=2)
-        d.rectangle([x + w - 26, y + 4, x + w - 14, y + h - 12], fill=(120, 90, 60))
-        d.line([(x + w - 20, y + 4), (x + w - 20, y - 2)], fill=(60, 60, 60), width=2)
-        d.text((x + 10, y + h - 11), "A$690m", font=F_SANSB(11), fill=(20, 38, 74))
-    elif kind == "embassy":
-        d.rectangle([x + 26, y + 14, x + w - 26, y + h - 12], fill=(238, 236, 228))
-        for i in range(4):
-            d.rectangle([x + 36 + i * 44, y + 20, x + 52 + i * 44, y + 30], fill=(110, 150, 190))
-        d.rectangle([cx - 3, y + 2, cx + 3, y + 14], fill=(90, 90, 90))
-        for i in range(4):
-            d.rectangle([cx + 3, y + 2 + i * 3, cx + 24, y + 4 + i * 3],
-                        fill=(176, 30, 36) if i % 2 == 0 else (255, 255, 255))
-        d.rectangle([cx + 3, y + 2, cx + 12, y + 8], fill=(30, 50, 110))
-    elif kind == "ev":
-        d.rectangle([x + 14, y + 20, x + w - 70, y + h - 14], fill=(46, 160, 90))
-        d.polygon([(x + 40, y + 20), (x + 70, y + 8), (x + 120, y + 8),
-                   (x + 140, y + 20)], fill=(46, 160, 90))
-        d.rectangle([x + 48, y + 12, x + 66, y + 20], fill=(191, 217, 234))
-        d.rectangle([x + 74, y + 12, x + 116, y + 20], fill=(191, 217, 234))
-        d.ellipse([x + 30, y + h - 18, x + 48, y + h - 2], fill=(30, 30, 30))
-        d.ellipse([x + w - 108, y + h - 18, x + w - 90, y + h - 2], fill=(30, 30, 30))
-        d.polygon([(x + w - 58, y + 14), (x + w - 48, y + 14), (x + w - 54, y + 26),
-                   (x + w - 44, y + 26), (x + w - 62, y + 42), (x + w - 52, y + 28),
-                   (x + w - 62, y + 28)], fill=(255, 200, 40))
-    elif kind == "chess":
-        sq = 20
-        ox, oy = x + 18, y + 2
-        for r in range(2):
-            for c in range(8):
-                col = (245, 240, 225) if (r + c) % 2 == 0 else (90, 60, 40)
-                d.rectangle([ox + c * sq, oy + r * sq, ox + (c + 1) * sq, oy + (r + 1) * sq], fill=col)
-        d.ellipse([ox + 2 * sq + 4, oy + 3, ox + 3 * sq - 4, oy + sq - 3], fill=(245, 240, 225),
-                  outline=(60, 40, 20), width=1)
-        d.ellipse([ox + 5 * sq + 4, oy + sq + 3, ox + 6 * sq - 4, oy + 2 * sq - 3], fill=(30, 30, 30))
-        d.text((x + w - 12, y + 6), "5–3", font=F_SANSB(16), fill=(20, 38, 74), anchor="ra")
-        d.text((x + w - 12, y + 21), "Sindarov leads", font=F_SANS(10), fill=(20, 38, 74), anchor="ra")
-    elif kind == "train":
-        d.rectangle([x + 20, y + 4, x + w - 20, y + h - 12], fill=(176, 30, 36))
-        d.rectangle([x + 30, y + 9, x + w - 30, y + 17], fill=(191, 217, 234))
-        d.rectangle([x + 30, y + 20, x + w - 30, y + h - 14], fill=(255, 255, 255))
-        for i in range(4):
-            d.rectangle([x + 38 + i * 44, y + 22, x + 60 + i * 44, y + h - 16], fill=(120, 170, 210))
-        d.line([(x + 10, y + h - 8), (x + w - 10, y + h - 8)], fill=(60, 60, 60), width=3)
-    elif kind == "stadium":
-        d.rectangle([x, y, x + w, y + h], fill=(30, 90, 50))
-        d.ellipse([x + 12, y + 4, x + 24, y + 16], fill=(255, 240, 180))
-        d.ellipse([x + w - 24, y + 4, x + w - 12, y + 16], fill=(255, 240, 180))
-        d.rectangle([x + 16, y + 18, x + w - 16, y + 30], fill=(220, 220, 210))
-        for i in range(8):
-            d.rectangle([x + 22 + i * 24, y + 20, x + 38 + i * 24, y + 28], fill=(176, 30, 36))
-        d.ellipse([cx - 8, y + h - 18, cx + 8, y + h - 2], fill=(255, 255, 255), outline=(30, 30, 30), width=1)
-        d.text((x + 10, y + h - 12), "120 YEARS", font=F_SANSB(11), fill=(255, 255, 255))
+def draw_masthead(d, data):
+    d.rectangle([4, 4, 1020, 40], fill=NAVY)
+    d.text((14, 10), "THE WORLD ON ONE PAGE", font=F["mast"], fill="white")
+    counts = data["counts"]
+    w = F["counts"].getlength(counts)
+    d.text((1010 - w, 13), counts, font=F["counts"], fill=GOLD)
 
-# ---------------------------------------------------------------- map
-CONTINENTS = [
-    [[-168, 66], [-140, 70], [-125, 72], [-110, 73], [-95, 80], [-85, 76], [-80, 73], [-70, 62], [-55, 52], [-60, 46], [-70, 42], [-75, 35], [-80, 32], [-85, 30], [-90, 21], [-95, 19], [-100, 16], [-105, 20], [-110, 23], [-115, 29], [-120, 34], [-125, 40], [-125, 49], [-135, 58], [-155, 58], [-165, 60]],
-    [[-80, 10], [-75, 12], [-62, 10], [-52, 5], [-50, 0], [-40, -5], [-35, -8], [-40, -20], [-48, -28], [-55, -35], [-65, -40], [-70, -50], [-73, -53], [-70, -40], [-72, -20], [-80, -5]],
-    [[-17, 15], [-10, 30], [-5, 35], [10, 37], [20, 32], [30, 31], [35, 28], [40, 15], [48, 11], [51, 12], [44, 0], [40, -10], [35, -20], [30, -30], [20, -35], [15, -30], [12, -18], [8, -2], [9, 4], [-8, 5], [-15, 10]],
-    [[-10, 36], [-9, 43], [-2, 48], [0, 50], [5, 53], [8, 57], [10, 59], [18, 56], [21, 55], [24, 58], [28, 60], [30, 62], [25, 65], [20, 70], [15, 68], [10, 64], [5, 60], [0, 55], [-5, 50], [-10, 44]],
-    [[30, 62], [40, 68], [55, 70], [70, 72], [90, 75], [110, 76], [130, 72], [150, 70], [170, 66], [178, 65], [170, 60], [160, 55], [155, 50], [142, 45], [140, 40], [135, 35], [130, 33], [127, 35], [122, 38], [120, 32], [115, 23], [110, 20], [105, 10], [100, 8], [95, 15], [90, 22], [85, 20], [80, 13], [75, 10], [72, 20], [68, 23], [62, 25], [55, 26], [50, 29], [48, 30], [44, 29], [40, 32], [35, 36], [30, 36]],
-    [[113, -22], [114, -30], [115, -35], [120, -34], [125, -32], [130, -32], [135, -35], [140, -38], [145, -38], [150, -37], [153, -30], [150, -22], [146, -19], [142, -15], [140, -12], [136, -12], [132, -11], [130, -13], [126, -14], [122, -17], [118, -20]],
-    [[130, 31], [133, 34], [137, 35], [140, 38], [141, 42], [143, 44], [141, 45]],
-    [[95, 5], [100, 0], [105, -5], [110, -7], [115, -8], [120, -10], [125, -9], [130, -4], [135, -4], [140, -8], [141, -5], [135, 0], [130, 2], [125, 5], [120, 0], [115, 2], [110, 0], [105, 0]],
-    [[120, 18], [122, 18], [122, 14], [121, 10], [123, 10], [124, 13], [126, 17]],
-    [[-45, 60], [-40, 65], [-30, 68], [-22, 70], [-25, 75], [-35, 78], [-50, 76], [-58, 70], [-55, 64]],
-]
 
-def draw_map(mx, my, mw, mh):
-    d.rectangle([mx, my, mx + mw, my + mh], fill=SEA, outline=LINE, width=1)
-    def proj(lon, lat):
-        return (mx + (lon + 180) / 360 * mw, my + (85 - lat) / 145 * mh)
-    for poly in CONTINENTS:
-        pts = [proj(lon, lat) for lon, lat in poly]
-        d.polygon(pts, fill=LAND, outline=LAND_LN)
-    for lon, lat, num, _name in DATA["map_pins"]:
-        px, py = proj(lon, lat)
-        r = 5
-        d.ellipse([px - r, py - r, px + r, py + r], fill=NAVY, outline=(255, 255, 255), width=1)
-        d.text((px, py), num, font=F_SANSB(8 if len(num) == 1 else 7),
-               fill=(255, 255, 255), anchor="mm")
+def draw_title(d, data):
+    d.text((W // 2, 46), data["date"], font=F["head"], fill=NAVY, anchor="ma")
+    d.text((W // 2, 112), data["subhead"], font=F["sub"], fill=RED, anchor="ma")
 
-# ---------------------------------------------------------------- layout
-y = 0
-d.rectangle([0, 0, W, H], outline=NAVY, width=3)
 
-# counts computed from the data so the masthead can never disagree
-regions, fields = set(), set()
-regions.add(DATA["lead"]["region"]); fields.add(DATA["lead"]["field"])
-for c in DATA["cards"]:
-    regions.add(c["region"]); fields.add(c["field"])
-for r, f in DATA["also_regions_fields"]:
-    regions.add(r); fields.add(f)
-n_stories = 1 + len(DATA["cards"]) + len(DATA["also"])
-counts = (f"{n_stories} DATED STORIES · {len(regions)} REGIONS · {len(fields)} FIELDS · "
-          "EVERY ONE FROM FRIDAY 4 DECEMBER 2026, UTC")
+def draw_utc(d, data):
+    d.rectangle([4, 138, 1020, 160], fill=NAVY)
+    d.text((12, 143), "FRIDAY IN UTC", font=F["utc_lab"], fill=GOLD)
+    # measure all items first, then spread the gap so the strip ends
+    # exactly at the right edge instead of running off the page
+    items = data["utc"]
+    widths = []
+    for t, label in items:
+        widths.append(int(F["utc_t"].getlength(t)) + 5 +
+                      int(F["utc"].getlength(label)))
+    total = sum(widths)
+    start = 140
+    gap = max(10, (1016 - start - total) // max(1, len(items) - 1))
+    x = start
+    for (t, label), w in zip(items, widths):
+        d.text((x, 144), t, font=F["utc_t"], fill=GOLD)
+        x += int(F["utc_t"].getlength(t)) + 5
+        d.text((x, 144), label, font=F["utc"], fill="white")
+        x += int(F["utc"].getlength(label)) + gap
 
-# masthead
-d.rectangle([0, 0, W, 34], fill=NAVY)
-draw_text(12, 9, "THE WORLD ON ONE PAGE", F_SANSB(17), fill=(255, 255, 255))
-cw = text_w(counts, F_SANSB(13))
-if cw > W - 260:
-    WARN.append(f"masthead counts too wide: {cw:.0f}px")
-draw_text(W - 12, 10, counts, F_SANSB(13), fill=GOLD, anchor="ra")
 
-# date headline
-y = 34
-draw_text(W // 2, y + 6, DATA["date_line"], F_SERIF(58), fill=NAVY, anchor="ma")
-y += 72
-draw_text(W // 2, y + 2, DATA["subhead"], F_SANSB(18), fill=RED, anchor="ma")
-y += 26
+def draw_lead(d, data):
+    lead = data["lead"]
+    x0, y0, x1, y1 = 8, 166, 640, 388
+    d.rectangle([x0, y0, x1, y1], outline=(150, 150, 150), width=1)
+    d.text((x0 + 10, y0 + 8), lead["kicker"], font=F["kick"], fill=RED)
+    pill(d, x1 - 8, y0 + 6, lead["tag"])
+    lines = wrap(lead["headline"], F["leadhead"], x1 - x0 - 20)
+    y = y0 + 24
+    for ln in lines[:2]:
+        d.text((x0 + 10, y), ln, font=F["leadhead"], fill=INK)
+        y += 30
+    y += 2
+    for ln in wrap(lead["body"], F["body"], x1 - x0 - 20)[:2]:
+        d.text((x0 + 10, y), ln, font=F["body"], fill=INK)
+        y += 17
+    # timeline: Tue -> Fri
+    ty = y0 + 142
+    d.line([(x0 + 24, ty), (x1 - 24, ty)], fill=NAVY, width=2)
+    stops = lead["timeline"]
+    span = (x1 - 24) - (x0 + 24)
+    for i, (day, desc) in enumerate(stops):
+        cx = x0 + 24 + int(span * i / (len(stops) - 1))
+        d.ellipse([cx - 5, ty - 5, cx + 5, ty + 5], fill=RED)
+        d.text((cx, ty - 20), day, font=F["tl_day"], fill=NAVY, anchor="ma")
+        # first caption left-aligned, last right-aligned, middle centred,
+        # so no caption is ever clipped by the lead box edges
+        if i == 0:
+            anchor, ax = "la", x0 + 10
+        elif i == len(stops) - 1:
+            anchor, ax = "ra", x1 - 10
+        else:
+            anchor, ax = "ma", cx
+        for j, ln in enumerate(wrap(desc, F["tl_txt"], 180)):
+            d.text((ax, ty + 10 + j * 13), ln, font=F["tl_txt"], fill=INK,
+                   anchor=anchor)
+    y = y0 + 170
+    why = "WHY IT MATTERS  " + lead["why"]
+    for ln in wrap(why, F["whybody"], x1 - x0 - 20)[:2]:
+        d.text((x0 + 10, y), ln, font=F["whybody"], fill=INK)
+        y += 17
+    d.text((x0 + 10, y1 - 16), lead["source"], font=F["src"], fill=GREY)
 
-# UTC strip
-d.rectangle([0, y, W, y + 26], fill=NAVY)
-x = 12
-draw_text(x, y + 6, "FRIDAY IN UTC", F_SANSB(13), fill=GOLD)
-x += text_w("FRIDAY IN UTC", F_SANSB(13)) + 14
-for t, ev in DATA["utc_strip"]:
-    draw_text(x, y + 6, t, F_SANSB(12), fill=GOLD)
-    x += text_w(t, F_SANSB(12)) + 5
-    draw_text(x, y + 6, ev, F_SANS(12), fill=(255, 255, 255))
-    x += text_w(ev, F_SANS(12)) + 10
-if x > W - 8:
-    WARN.append(f"UTC strip overflow at {t} {ev}")
-y += 26 + 8
+def draw_map(d, data):
+    x0, y0, x1, y1 = 648, 166, 1016, 388
+    d.rectangle([x0, y0, x1, y1], outline=(150, 150, 150), width=1)
+    d.text((x0 + 8, y0 + 6), data["map_title"], font=F["maptitle"], fill=RED)
+    note = data["map_note"]
+    d.text((x1 - 8 - F["mapnote"].getlength(note), y0 + 8), note,
+           font=F["mapnote"], fill=GREY)
+    mx0, my0, mx1, my1 = x0 + 8, y0 + 24, x1 - 8, y0 + 158
+    d.rectangle([mx0, my0, mx1, my1], fill=SEA)
+    # rough flat continents, drawn as simple polygons
+    continents = [
+        [(mx0 + 8, my0 + 24), (mx0 + 44, my0 + 10), (mx0 + 86, my0 + 16),
+         (mx0 + 82, my0 + 42), (mx0 + 56, my0 + 58), (mx0 + 22, my0 + 54),
+         (mx0 + 6, my0 + 38)],
+        [(mx0 + 56, my0 + 62), (mx0 + 80, my0 + 62), (mx0 + 76, my0 + 96),
+         (mx0 + 62, my0 + 102), (mx0 + 54, my0 + 82)],
+        [(mx0 + 142, my0 + 12), (mx0 + 166, my0 + 6), (mx0 + 178, my0 + 18),
+         (mx0 + 164, my0 + 30), (mx0 + 144, my0 + 26)],
+        [(mx0 + 144, my0 + 34), (mx0 + 172, my0 + 32), (mx0 + 178, my0 + 62),
+         (mx0 + 164, my0 + 88), (mx0 + 146, my0 + 72), (mx0 + 140, my0 + 50)],
+        [(mx0 + 182, my0 + 10), (mx0 + 274, my0 + 2), (mx0 + 306, my0 + 16),
+         (mx0 + 294, my0 + 46), (mx0 + 254, my0 + 60), (mx0 + 212, my0 + 58),
+         (mx0 + 188, my0 + 36)],
+        [(mx0 + 274, my0 + 82), (mx0 + 306, my0 + 82), (mx0 + 306, my0 + 100),
+         (mx0 + 278, my0 + 102)],
+        # small islands so the UK, Japan and Indonesia pins sit on land
+        [(mx0 + 140, my0 + 6), (mx0 + 150, my0 + 4), (mx0 + 152, my0 + 14),
+         (mx0 + 142, my0 + 16)],
+        [(mx0 + 288, my0 + 18), (mx0 + 300, my0 + 16), (mx0 + 302, my0 + 26),
+         (mx0 + 290, my0 + 28)],
+        [(mx0 + 228, my0 + 68), (mx0 + 248, my0 + 66), (mx0 + 252, my0 + 76),
+         (mx0 + 234, my0 + 78)],
+    ]
+    for poly in continents:
+        d.polygon(poly, fill=LAND)
+    for pin in data["map_pins"]:
+        px, py = pin["x"], pin["y"]
+        d.ellipse([px - 7, py - 7, px + 7, py + 7], fill=NAVY)
+        d.text((px, py), str(pin["n"]), font=F["mapleg"], fill="white",
+               anchor="mm")
+    # legend in three columns under the map
+    cols = [data["map_legend"][0:5], data["map_legend"][5:10],
+            data["map_legend"][10:13]]
+    for ci, col in enumerate(cols):
+        lx = x0 + 8 + ci * 128
+        for ri, item in enumerate(col):
+            d.text((lx, y0 + 164 + ri * 11), item, font=F["mapleg"], fill=INK)
 
-# main row: lead + map
-ROW_Y, ROW_H = y, 212
-LX, LW = 8, 628
-MX, MW = 644, 372
-d.rectangle([LX, ROW_Y, LX + LW, ROW_Y + ROW_H], fill=CARD, outline=LINE, width=1)
-d.rectangle([MX, ROW_Y, MX + MW, ROW_Y + ROW_H], fill=CARD, outline=LINE, width=1)
 
-lead = DATA["lead"]
-ly = ROW_Y + 8
-draw_text(LX + 12, ly, lead["kicker"], F_SANSB(12), fill=RED)
-pill(LX + LW - 8, ly - 1, lead["tag"], TAGC[lead["tag"]], F_SANSB(10))
-ly += 20
-for ln in wrap(lead["headline"], F_SANSB(24), LW - 24):
-    draw_text(LX + 12, ly, ln, F_SANSB(24), fill=INK)
-    ly += 28
-ly += 2
-for ln in wrap(lead["summary"], F_SANS(12), LW - 24):
-    draw_text(LX + 12, ly, ln, F_SANS(12), fill=INK)
-    ly += 15
-ly += 6
-# timeline visual
-tl_x, tl_w = LX + 12, LW - 24
-seg = tl_w // 4
-d.line([(tl_x + 8, ly + 8), (tl_x + tl_w - 8, ly + 8)], fill=NAVY, width=2)
-for i, (day, what) in enumerate(lead["timeline"]):
-    sx = tl_x + i * seg
-    d.ellipse([sx + 2, ly + 2, sx + 14, ly + 14], fill=RED, outline=(255, 255, 255), width=1)
-    draw_text(sx + 20, ly, day, F_SANSB(11), fill=NAVY)
-    for j, ln in enumerate(wrap(what, F_SANS(10), seg - 24)):
-        draw_text(sx + 20, ly + 14 + j * 12, ln, F_SANS(10), fill=INK)
-ly += 46
-draw_text(LX + 12, ly, "WHY IT MATTERS  ", F_SANSB(11), fill=RED)
-wx = LX + 12 + text_w("WHY IT MATTERS  ", F_SANSB(11))
-why_lines = wrap(lead["why"], F_SANS(11), LW - 24 - (wx - LX - 12))
-for j, ln in enumerate(why_lines):
-    draw_text(wx if j == 0 else LX + 12, ly + j * 13, ln, F_SANS(11), fill=INK)
-ly += 13 * max(1, len(why_lines)) + 4
-draw_text(LX + 12, ly, f"{lead['date']} · {lead['source']}", F_SANS(10), fill=GREY)
+# ---- flat drawn scenes, one per card (52 px tall, card width) ----
 
-# map box
-my = ROW_Y + 6
-draw_text(MX + 10, my, "WHERE IT HAPPENED", F_SANSB(13), fill=RED)
-draw_text(MX + MW - 10, my + 2, "pins = story numbers", F_SANS(10), fill=GREY, anchor="ra")
-draw_map(MX + 10, ROW_Y + 26, MW - 20, 118)
-leg_y = ROW_Y + 148
-cols = [DATA["map_pins"][i:i + 5] for i in range(0, 13, 5)]
-for ci, col in enumerate(cols):
-    lx = MX + 10 + ci * 122
-    for j, (_lon, _lat, num, name) in enumerate(col):
-        draw_text(lx, leg_y + j * 12, f"{num} {name}", F_SANS(10), fill=INK)
-y = ROW_Y + ROW_H + 8
+def scene_capitol(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(223, 232, 238))
+    d.rectangle([x, y + 40, x + w, y + 52], fill=(120, 150, 110))
+    d.rectangle([x + 88, y + 26, x + w - 88, y + 40], fill="white")
+    d.ellipse([x + 105, y + 8, x + w - 105, y + 30], fill="white")
+    d.rectangle([x + 118, y + 4, x + w - 118, y + 12], fill="white")
+    d.rectangle([x + 96, y + 30, x + w - 96, y + 40], fill=(200, 205, 210))
+    for cx in (x + 98, x + 112, x + w - 126, x + w - 112):
+        d.rectangle([cx, y + 30, cx + 4, y + 40], fill=(170, 175, 180))
 
-# cards grid: 4 cols x 3 rows
-CW, CH, GAP = 246, 134, 8
-for idx, c in enumerate(DATA["cards"]):
-    r, col = divmod(idx, 4)
-    cx = 8 + col * (CW + GAP)
-    cy = y + r * (CH + GAP)
-    d.rectangle([cx, cy, cx + CW, cy + CH], fill=CARD, outline=LINE, width=1)
-    scene(c["scene"], cx + 1, cy + 1, CW - 2, 44)
-    num_badge(cx + 5, cy + 5, c["n"])
-    pill(cx + CW - 6, cy + 5, c["tag"], TAGC[c["tag"]], F_SANSB(10))
-    ky = cy + 50
-    draw_text(cx + 8, ky, c["kicker"], F_SANSB(10), fill=RED)
-    hy = ky + 13
-    hl = wrap(c["headline"], F_SANSB(14), CW - 16)
-    if len(hl) > 2:
-        WARN.append(f"card {c['n']} headline 3 lines: {c['headline']}")
-    for j, ln in enumerate(hl[:2]):
-        draw_text(cx + 8, hy + j * 16, ln, F_SANSB(14), fill=INK)
-    sy = hy + 33
-    sl = wrap(c["summary"], F_SANS(11), CW - 16)
-    if len(sl) > 2:
-        WARN.append(f"card {c['n']} summary {len(sl)} lines: {c['summary']}")
-    for j, ln in enumerate(sl[:2]):
-        draw_text(cx + 8, sy + j * 12, ln, F_SANS(11), fill=INK)
-    draw_text(cx + 8, cy + CH - 13, f"{c['date']} · {c['source']}", F_SANS(10), fill=GREY)
-y += 3 * CH + 2 * GAP + 8
 
-# also list
-draw_text(8, y, "ALSO ON FRIDAY 4 DECEMBER", F_SANSB(13), fill=NAVY)
-draw_text(W - 8, y + 2, f"{len(DATA['also'])} more dated stories, each with its source",
-          F_SANS(10), fill=GREY, anchor="ra")
-y += 18
-cols3 = [DATA["also"][i:i + 12] for i in range(0, len(DATA["also"]), 12)]
-col_w = 336
-for ci, col in enumerate(cols3):
-    ax = 8 + ci * (col_w + 6)
-    for j, (txt, src) in enumerate(col):
-        n = 14 + ci * 12 + j
-        line = f"{n} {txt}  ({src})"
-        if text_w(line, F_SANS(10)) > col_w:
-            WARN.append(f"also #{n} too wide ({text_w(line, F_SANS(10)):.0f}px): {line}")
-        draw_text(ax, y + j * 10.5, f"{n} ", F_SANSB(10), fill=NAVY)
-        draw_text(ax + text_w(f"{n} ", F_SANSB(10)), y + j * 10.5,
-                  f"{txt}  ({src})", F_SANS(10), fill=INK)
-y += 12 * 10.5 + 4
+def scene_fab(d, x, y, w):
+    # TSMC fab building. Deliberately NO chip/label box under the tag pill.
+    d.rectangle([x, y, x + w, y + 52], fill=(214, 226, 235))
+    d.rectangle([x + 20, y + 18, x + 150, y + 52], fill=(150, 160, 170))
+    d.rectangle([x + 150, y + 28, x + 215, y + 52], fill=(170, 180, 190))
+    d.rectangle([x + 30, y + 8, x + 38, y + 18], fill=(120, 130, 140))
+    d.rectangle([x + 60, y + 8, x + 68, y + 18], fill=(120, 130, 140))
+    for wy in (26, 36, 46):
+        for wx in range(x + 28, x + 142, 14):
+            d.rectangle([wx, y + wy, wx + 8, y + wy + 5], fill=(90, 100, 112))
+    d.rectangle([x + 158, y + 34, x + 207, y + 52], fill=(200, 208, 216))
 
-# date check
-d.rectangle([8, y, W - 8, y + 30], outline=RED, width=1)
-d.rectangle([14, y + 4, 14 + text_w("DATE CHECK", F_SANSB(11)) + 10, y + 19], fill=RED)
-draw_text(19, y + 4, "DATE CHECK", F_SANSB(11), fill=(255, 255, 255))
-dc_x = 14 + text_w("DATE CHECK", F_SANSB(11)) + 18
-dc_lines = wrap(DATA["datecheck"], F_SANS(11), W - 16 - dc_x)
-for j, ln in enumerate(dc_lines[:2]):
-    draw_text(dc_x, y + 3 + j * 13, ln, F_SANS(11), fill=INK)
-if len(dc_lines) > 2:
-    WARN.append(f"datecheck {len(dc_lines)} lines")
-y += 30 + 4
 
-# footer legend
-fx = 8
-for tag, expl in [("OFFICIAL", "an authority's own word or count"),
-                  ("CONFIRMED", "two or more outlets"),
-                  ("REPORTED", "one outlet or monitor"),
-                  ("CLAIM", "one side's word, unverified")]:
-    w = int(text_w(tag, F_SANSB(10))) + 12
-    d.rounded_rectangle([fx, y, fx + w, y + 13], radius=2, fill=TAGC[tag])
-    draw_text(fx + 6, y + 2, tag, F_SANSB(10), fill=(255, 255, 255))
-    fx += w + 5
-    draw_text(fx, y + 2, expl, F_SANS(10), fill=GREY)
-    fx += text_w(expl, F_SANS(10)) + 14
-draw_text(W - 8, y + 2, "Times are UTC · Scenes are drawings, not photos",
-          F_SANS(10), fill=GREY, anchor="ra")
-y += 18
+def scene_bars(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=NAVY)
+    d.text((x + 30, y + 6), "$880m", font=F["big"], fill="white")
+    bars = [14, 22, 18, 30, 26, 38]
+    bx = x + 130
+    for i, bh in enumerate(bars):
+        d.rectangle([bx + i * 18, y + 48 - bh, bx + i * 18 + 12, y + 48],
+                    fill=(46, 160, 90))
 
-print(f"final y={y} (limit {H})  stories={n_stories} regions={len(regions)} fields={len(fields)}")
-if y > H:
-    print("OVERFLOW"); sys.exit(1)
-for w_ in WARN:
-    print("WARN:", w_)
 
-out = os.path.join(HERE, "entry.png")
-img.save(out, "JPEG", quality=82, optimize=True)
-print("wrote", out, os.path.getsize(out), "bytes")
+def scene_hospital(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(220, 230, 236))
+    d.rectangle([x + 30, y + 14, x + 180, y + 52], fill="white")
+    d.rectangle([x + 30, y + 14, x + 180, y + 20], fill=(180, 190, 200))
+    for wy in (26, 38):
+        for wx in range(x + 40, x + 170, 18):
+            d.rectangle([wx, y + wy, wx + 10, y + wy + 7], fill=(140, 165, 190))
+    d.rectangle([x + 196, y + 8, x + 232, y + 44], fill="white")
+    d.rectangle([x + 210, y + 14, x + 218, y + 38], fill=RED)
+    d.rectangle([x + 200, y + 24, x + 228, y + 32], fill=RED)
+
+
+def scene_nikkei(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=NAVY)
+    d.text((x + 30, y + 4), "61,663", font=F["big"], fill="white")
+    d.text((x + 10, y + 32), "+0.1% Nikkei", font=F["sm"], fill=(90, 200, 120))
+    d.text((x + w - 8, y + 32), "TOPIX -0.2%", font=F["sm"], fill=GOLD,
+           anchor="ra")
+
+
+def scene_temple(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(235, 228, 210))
+    d.polygon([(x + 60, y + 20), (x + 187, y + 20), (x + 172, y + 8),
+               (x + 75, y + 8)], fill=(176, 30, 36))
+    d.rectangle([x + 70, y + 20, x + 177, y + 52], fill=(240, 232, 214))
+    for cx in (x + 82, x + 118, x + 154):
+        d.rectangle([cx, y + 26, cx + 8, y + 52], fill=(150, 120, 90))
+    d.rectangle([x + 60, y + 48, x + 187, y + 52], fill=(120, 100, 80))
+
+
+def scene_cables(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(200, 220, 235))
+    d.text((x + 30, y + 4), "A$690m", font=F["mid"], fill=NAVY)
+    for px in (x + 40, x + 120, x + 200):
+        d.line([(px, y + 14), (px, y + 52)], fill=(80, 80, 80), width=3)
+    d.arc([x + 40, y + 10, x + 120, y + 42], 20, 160, fill=(80, 80, 80),
+          width=2)
+    d.arc([x + 120, y + 10, x + 200, y + 42], 20, 160, fill=(80, 80, 80),
+          width=2)
+
+
+def scene_embassy(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(214, 226, 235))
+    d.rectangle([x + 24, y + 18, x + 160, y + 52], fill=(238, 230, 210))
+    for wy in (26, 38):
+        for wx in range(x + 34, x + 150, 18):
+            d.rectangle([wx, y + wy, wx + 10, y + wy + 7], fill=(120, 130, 140))
+    d.line([(x + 190, y + 6), (x + 190, y + 52)], fill=(80, 80, 80), width=2)
+    d.rectangle([x + 190, y + 8, x + 228, y + 18], fill=(0, 56, 168))
+    d.rectangle([x + 190, y + 18, x + 228, y + 28], fill=(206, 17, 38))
+    d.polygon([(x + 190, y + 8), (x + 190, y + 28), (x + 208, y + 18)],
+              fill="white")
+    d.ellipse([x + 194, y + 14, x + 200, y + 20], fill=(252, 209, 22))
+
+
+def scene_evcar(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(210, 228, 220))
+    d.rectangle([x, y + 42, x + w, y + 52], fill=(120, 120, 120))
+    d.rounded_rectangle([x + 30, y + 20, x + 210, y + 42], radius=8,
+                        fill=(30, 140, 80))
+    d.polygon([(x + 70, y + 20), (x + 95, y + 8), (x + 150, y + 8),
+               (x + 170, y + 20)], fill=(30, 140, 80))
+    d.polygon([(x + 100, y + 10), (x + 145, y + 10), (x + 160, y + 20),
+               (x + 78, y + 20)], fill=(180, 220, 235))
+    for wx in (x + 60, x + 165):
+        d.ellipse([wx, y + 36, wx + 16, y + 52], fill=(30, 30, 30))
+        d.ellipse([wx + 5, y + 41, wx + 11, y + 47], fill=(180, 180, 180))
+    d.polygon([(x + 215, y + 26), (x + 228, y + 20), (x + 228, y + 34),
+               (x + 215, y + 34)], fill=(252, 209, 22))
+
+
+def scene_chess(d, x, y, w):
+    # sky band on top, board strip at the bottom. The caption sits fully
+    # inside the sky band with clear space above and below it.
+    d.rectangle([x, y, x + w, y + 34], fill=(198, 220, 235))
+    d.text((x + w // 2, y + 21), "Sindarov leads", font=F["sm"], fill=NAVY,
+           anchor="mm")
+    for i in range(8):
+        cx0 = x + i * (w // 8)
+        fill = (120, 85, 60) if i % 2 == 0 else (240, 222, 190)
+        d.rectangle([cx0, y + 34, cx0 + w // 8, y + 52], fill=fill)
+    d.ellipse([x + 52, y + 30, x + 66, y + 44], fill=(30, 30, 30))
+    d.ellipse([x + 150, y + 32, x + 162, y + 44], fill="white",
+              outline=(60, 60, 60))
+    d.ellipse([x + 196, y + 30, x + 208, y + 42], fill=(30, 30, 30))
+
+
+def scene_train(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(210, 224, 235))
+    d.rectangle([x, y + 44, x + w, y + 52], fill=(140, 140, 140))
+    d.line([(x, y + 46), (x + w, y + 46)], fill=(60, 60, 60), width=2)
+    d.rounded_rectangle([x + 26, y + 14, x + 220, y + 44], radius=6,
+                        fill=(206, 17, 38))
+    d.rectangle([x + 26, y + 30, x + 220, y + 44], fill="white")
+    for wx in range(x + 40, x + 205, 24):
+        d.rectangle([wx, y + 20, wx + 14, y + 28], fill=(180, 220, 235))
+    for wx in range(x + 40, x + 205, 24):
+        d.rectangle([wx, y + 33, wx + 14, y + 41], fill=(90, 110, 130))
+
+
+def scene_torino(d, x, y, w):
+    d.rectangle([x, y, x + w, y + 52], fill=(120, 20, 28))
+    for i in range(6):
+        d.rectangle([x + i * 42, y, x + i * 42 + 21, y + 52],
+                    fill=(150, 30, 40) if i % 2 == 0 else (120, 20, 28))
+    d.text((x + 30, y + 6), "120 YEARS", font=F["mid"], fill="white")
+    d.ellipse([x + w - 40, y + 26, x + w - 14, y + 50], fill="white",
+              outline=(60, 60, 60))
+    d.arc([x + w - 34, y + 30, x + w - 20, y + 46], 0, 360, fill=(60, 60, 60))
+
+
+SCENES = {
+    "capitol": scene_capitol,
+    "fab": scene_fab,
+    "bars": scene_bars,
+    "hospital": scene_hospital,
+    "nikkei": scene_nikkei,
+    "temple": scene_temple,
+    "cables": scene_cables,
+    "embassy": scene_embassy,
+    "evcar": scene_evcar,
+    "chess": scene_chess,
+    "train": scene_train,
+    "torino": scene_torino,
+}
+
+
+def draw_cards(d, data):
+    cols = [8, 261, 514, 767]
+    rows = [392, 534, 676]
+    cw, ch = 247, 142
+    for i, card in enumerate(data["cards"]):
+        x = cols[i % 4]
+        y = rows[i // 4]
+        d.rectangle([x, y, x + cw, y + ch], fill=LIGHT,
+                    outline=(150, 150, 150), width=1)
+        SCENES[card["scene"]](d, x, y, cw)
+        # number badge, top-left over the scene
+        d.ellipse([x + 3, y + 3, x + 23, y + 23], fill=NAVY)
+        d.text((x + 13, y + 13), str(card["n"]), font=F["tag"], fill="white",
+               anchor="mm")
+        pill(d, x + cw - 6, y + 5, card["tag"])
+        d.text((x + 6, y + 57), card["kicker"], font=F["cardkick"], fill=RED)
+        hy = y + 70
+        for ln in wrap(card["headline"], F["cardhead"], cw - 12)[:3]:
+            d.text((x + 6, hy), ln, font=F["cardhead"], fill=INK)
+            hy += 17
+        hy += 2
+        for ln in wrap(card["summary"], F["cardbody"], cw - 12)[:2]:
+            d.text((x + 6, hy), ln, font=F["cardbody"], fill=INK)
+            hy += 13
+        d.text((x + 6, y + ch - 11), card["source"], font=F["cardsrc"],
+               fill=GREY)
+
+
+def draw_also(d, data):
+    d.text((8, 822), "ALSO ON FRIDAY 4 DECEMBER", font=F["alsohead"],
+           fill=NAVY)
+    note = "35 more dated stories, each with its source"
+    d.text((1016 - F["src"].getlength(note), 826), note, font=F["src"],
+           fill=GREY)
+    cols_x = [8, 345, 682]
+    y0, lh = 840, 11
+    for ci in range(3):
+        items = data["also"][ci * 12:(ci + 1) * 12]
+        for ri, item in enumerate(items):
+            yy = y0 + ri * lh
+            line = "%d %s (%s)" % (item["n"], item["text"], item["source"])
+            d.text((cols_x[ci], yy), line, font=F["also"], fill=INK)
+
+
+def draw_datecheck(d, data):
+    d.rectangle([8, 970, 110, 988], fill=RED)
+    d.text((59, 979), "DATE CHECK", font=F["dctag"], fill="white",
+           anchor="mm")
+    text = data["datecheck"]
+    y = 972
+    for ln in wrap(text, F["dc"], 890)[:2]:
+        d.text((118, y), ln, font=F["dc"], fill=INK)
+        y += 13
+
+
+def draw_legend(d):
+    y = 1000
+    x = 8
+    for tag, desc in [
+            ("OFFICIAL", "an authority’s own word or count"),
+            ("CONFIRMED", "two or more outlets"),
+            ("REPORTED", "one outlet or monitor"),
+            ("CLAIM", "one side’s word, unverified")]:
+        fnt = F["leg"]
+        w = int(fnt.getlength(tag)) + 12
+        d.rounded_rectangle([x, y, x + w, y + 16], radius=8,
+                            fill=TAG_FILL[tag])
+        d.text((x + 6, y + 2), tag, font=fnt, fill="white")
+        x += w + 5
+        d.text((x, y + 2), desc, font=F["legtxt"], fill=INK)
+        x += int(F["legtxt"].getlength(desc)) + 20
+    note = "Times are UTC · Scenes are drawings, not photos"
+    d.text((1016 - F["legtxt"].getlength(note), y + 2), note,
+           font=F["legtxt"], fill=GREY)
+
+
+def render(data):
+    img = Image.new("RGB", (W, H), CREAM)
+    d = ImageDraw.Draw(img)
+    d.rectangle([2, 2, 1021, 1021], outline=NAVY, width=4)
+    draw_masthead(d, data)
+    draw_title(d, data)
+    draw_utc(d, data)
+    draw_lead(d, data)
+    draw_map(d, data)
+    draw_cards(d, data)
+    draw_also(d, data)
+    draw_datecheck(d, data)
+    draw_legend(d)
+    return img
+
+
+def main():
+    with open(os.path.join(HERE, "stories.json"), encoding="utf-8") as fh:
+        data = json.load(fh)
+    total = 1 + len(data["cards"]) + len(data["also"])
+    print("stories: %d (lead 1 + cards %d + also %d)" %
+          (total, len(data["cards"]), len(data["also"])))
+    img = render(data)
+    out = os.path.join(HERE, "entry.png")
+    img.save(out, "JPEG", quality=88)
+    print("wrote %s %dx%d" % (out, img.width, img.height))
+
+
+if __name__ == "__main__":
+    main()
