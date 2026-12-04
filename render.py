@@ -296,15 +296,27 @@ def scene_bars(d, x, y, w):
 
 
 def scene_hospital(d, x, y, w):
+    # Hospital: white ward block with a red-cross tower, now with a
+    # ground-floor band, a navy entrance canopy and door, and a tree
+    # filling the empty strip at the left.
     d.rectangle([x, y, x + w, y + 52], fill=(220, 230, 236))
     d.rectangle([x + 30, y + 14, x + 180, y + 52], fill="white")
     d.rectangle([x + 30, y + 14, x + 180, y + 20], fill=(180, 190, 200))
     for wy in (26, 38):
         for wx in range(x + 40, x + 170, 18):
             d.rectangle([wx, y + wy, wx + 10, y + wy + 7], fill=(140, 165, 190))
-    d.rectangle([x + 196, y + 8, x + 232, y + 44], fill="white")
+    # ground-floor band with entrance canopy and door
+    d.rectangle([x + 30, y + 46, x + 180, y + 52], fill=(198, 206, 214))
+    d.rectangle([x + 90, y + 40, x + 126, y + 44], fill=NAVY)
+    d.rectangle([x + 98, y + 44, x + 118, y + 52], fill=(70, 90, 110))
+    d.line([(x + 94, y + 50), (x + 122, y + 50)], fill="white", width=1)
+    # red-cross tower runs to the ground now
+    d.rectangle([x + 196, y + 8, x + 232, y + 52], fill="white")
     d.rectangle([x + 210, y + 14, x + 218, y + 38], fill=RED)
     d.rectangle([x + 200, y + 24, x + 228, y + 32], fill=RED)
+    # tree in the empty strip at the left
+    d.ellipse([x + 8, y + 28, x + 26, y + 46], fill=(90, 140, 90))
+    d.rectangle([x + 15, y + 46, x + 19, y + 52], fill=(120, 85, 60))
 
 
 def scene_nikkei(d, x, y, w):
@@ -326,6 +338,10 @@ def scene_temple(d, x, y, w):
 
 
 def scene_cables(d, x, y, w):
+    # NBN fibre upgrade: three poles with two sagging cable runs, a
+    # junction box on the middle pole and a small lattice mast at the
+    # right, plus a ground strip, so the lower half is no longer
+    # empty pale sky.
     d.rectangle([x, y, x + w, y + 52], fill=(200, 220, 235))
     d.text((x + 30, y + 4), "A$690m", font=F["mid"], fill=NAVY)
     for px in (x + 40, x + 120, x + 200):
@@ -334,9 +350,32 @@ def scene_cables(d, x, y, w):
           width=2)
     d.arc([x + 120, y + 10, x + 200, y + 42], 20, 160, fill=(80, 80, 80),
           width=2)
+    # second, lower fibre run between the same poles
+    d.arc([x + 40, y + 26, x + 120, y + 52], 20, 160, fill=(50, 90, 140),
+          width=2)
+    d.arc([x + 120, y + 26, x + 200, y + 52], 20, 160, fill=(50, 90, 140),
+          width=2)
+    # junction box on the middle pole
+    d.rectangle([x + 112, y + 30, x + 128, y + 42], fill=(60, 60, 60))
+    d.rectangle([x + 116, y + 34, x + 124, y + 38], fill=(232, 185, 60))
+    # small lattice mast at the right edge, below the status pill
+    d.line([(x + 224, y + 52), (x + 230, y + 24)], fill=(80, 80, 80),
+           width=2)
+    d.line([(x + 236, y + 52), (x + 230, y + 24)], fill=(80, 80, 80),
+           width=2)
+    d.line([(x + 226, y + 40), (x + 234, y + 40)], fill=(80, 80, 80),
+           width=1)
+    d.line([(x + 228, y + 31), (x + 232, y + 31)], fill=(80, 80, 80),
+           width=1)
+    d.ellipse([x + 228, y + 21, x + 232, y + 25], fill=RED)
+    # ground strip so the poles stand on something
+    d.rectangle([x, y + 49, x + w, y + 52], fill=(140, 160, 130))
 
 
 def scene_embassy(d, x, y, w):
+    # US Embassy Manila: main chancery block, the Philippine flag on
+    # its pole, a lower annex under the flag and a hedge along the
+    # bottom, so the right-hand half is no longer empty sky.
     d.rectangle([x, y, x + w, y + 52], fill=(214, 226, 235))
     d.rectangle([x + 24, y + 18, x + 160, y + 52], fill=(238, 230, 210))
     for wy in (26, 38):
@@ -348,6 +387,14 @@ def scene_embassy(d, x, y, w):
     d.polygon([(x + 190, y + 8), (x + 190, y + 28), (x + 208, y + 18)],
               fill="white")
     d.ellipse([x + 194, y + 14, x + 200, y + 20], fill=(252, 209, 22))
+    # lower annex under the flag, with roof band, windows and a door
+    d.rectangle([x + 164, y + 30, x + 236, y + 52], fill=(222, 214, 196))
+    d.rectangle([x + 164, y + 30, x + 236, y + 34], fill=(180, 170, 150))
+    for wx in (x + 172, x + 196):
+        d.rectangle([wx, y + 38, wx + 10, y + 45], fill=(120, 130, 140))
+    d.rectangle([x + 214, y + 40, x + 224, y + 52], fill=(90, 90, 90))
+    # hedge along the bottom so the scene is grounded
+    d.rectangle([x, y + 48, x + w, y + 52], fill=(110, 140, 110))
 
 
 def scene_evcar(d, x, y, w):
