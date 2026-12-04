@@ -95,8 +95,6 @@ def scene(kind, x, y, w, h):
         d.rectangle([x + 38, y + 6, x + 46, y + 18], fill=(120, 126, 135))
         for i in range(5):
             d.rectangle([x + 22 + i * 20, y + 24, x + 36 + i * 20, y + 32], fill=(70, 90, 130))
-        d.rectangle([x + w - 46, y + h - 30, x + w - 22, y + h - 12], fill=(30, 45, 80))
-        d.text((x + w - 34, y + h - 22), "Si", font=F_SANSB(10), fill=(255, 255, 255), anchor="mm")
     elif kind == "chart":
         d.rectangle([x, y, x + w, y + h], fill=(16, 32, 64))
         for i, bh in enumerate([8, 12, 10, 18, 15, 24, 30]):
@@ -165,7 +163,7 @@ def scene(kind, x, y, w, h):
                   outline=(60, 40, 20), width=1)
         d.ellipse([ox + 5 * sq + 4, oy + sq + 3, ox + 6 * sq - 4, oy + 2 * sq - 3], fill=(30, 30, 30))
         d.text((x + w - 12, y + 6), "5–3", font=F_SANSB(16), fill=(20, 38, 74), anchor="ra")
-        d.text((x + w - 12, y + 26), "Sindarov leads", font=F_SANS(10), fill=(20, 38, 74), anchor="ra")
+        d.text((x + w - 12, y + 21), "Sindarov leads", font=F_SANS(10), fill=(20, 38, 74), anchor="ra")
     elif kind == "train":
         d.rectangle([x + 20, y + 4, x + w - 20, y + h - 12], fill=(176, 30, 36))
         d.rectangle([x + 30, y + 9, x + w - 30, y + 17], fill=(191, 217, 234))
