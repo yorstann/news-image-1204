@@ -1,0 +1,571 @@
+{
+ "also": [
+  [
+   "Japan: panel urges Cool Japan Fund shut after ¥54bn losses",
+   "Nikkei"
+  ],
+  [
+   "Japan: France-married same-sex couple valid in Japan, a first",
+   "Kyodo"
+  ],
+  [
+   "Japan: DNP to spend ¥43bn on glass line in Saitama",
+   "Nikkei"
+  ],
+  [
+   "Japan: AI push to cut work equal to 48,000 engineers",
+   "Nikkei"
+  ],
+  [
+   "Japan: Aichi Gov. Omura seeks a fifth term",
+   "Japan Issue"
+  ],
+  [
+   "Japan: police in 11 prefectures used expired licences",
+   "Japan Issue"
+  ],
+  [
+   "Japan: Miyagi man held over kidnapping of girl, 16",
+   "Japan Issue"
+  ],
+  [
+   "Japan: US urges Tokyo to raise defence spending",
+   "Japan Issue"
+  ],
+  [
+   "Korea: 15 foreign airlines fined over hidden ticket prices",
+   "Korea News"
+  ],
+  [
+   "Korea: lawyer in detention hearing over SEMES theft",
+   "Korea News"
+  ],
+  [
+   "Australia: NAB to redeploy just 380 of 1,500 cut staff",
+   "Aussie Corp."
+  ],
+  [
+   "Australia: Queensland house approvals fall 15.9% in Oct",
+   "Bayside"
+  ],
+  [
+   "Australia: Leishman opens Australian Open with 66",
+   "Au Herald"
+  ],
+  [
+   "India: CAT 2026 provisional answer key out",
+   "JagranJosh"
+  ],
+  [
+   "India: Gagan Narang confirmed as next IOA president",
+   "Daily Jagran"
+  ],
+  [
+   "India: UPPSC moves court over quashed exam results",
+   "The Hindu"
+  ],
+  [
+   "India: Rahul Gandhi backs UPPSC protesters",
+   "The Hindu"
+  ],
+  [
+   "India: NIA raids 8 Kulgam sites in labourers’ killing case",
+   "The Hindu"
+  ],
+  [
+   "Philippines: Duterte braces for ICC trial; envoy to testify",
+   "Phil Star"
+  ],
+  [
+   "Philippines: justice dept denies Teodoro resolution",
+   "Republika"
+  ],
+  [
+   "Philippines: China ships stay in West Philippine Sea",
+   "Republika"
+  ],
+  [
+   "Philippines: customs tops P937bn, beats target by P5.8bn",
+   "Republika"
+  ],
+  [
+   "Indonesia: KPK marks Anti-Corruption Day in 5 provinces",
+   "Indon. Issue"
+  ],
+  [
+   "Indonesia: psychologists say bullying is systemic",
+   "Indon. Issue"
+  ],
+  [
+   "UK: new asylum rules may cost taxpayers £1bn in 10 years",
+   "UK Issue"
+  ],
+  [
+   "UK: RMT walkouts to disrupt London travel for four days",
+   "UK Issue"
+  ],
+  [
+   "Germany: Nov EV sales beat hybrids; combustion falls",
+   "Germany Issue"
+  ],
+  [
+   "Germany: minister plans 7-day specialist guarantee",
+   "Germany Issue"
+  ],
+  [
+   "Germany: AI thriller ‘Zoma’ to open Berlinale",
+   "Germany Issue"
+  ],
+  [
+   "US: Huang told House panel he doubts lover was a spy",
+   "USA Issue"
+  ],
+  [
+   "US: Wells family urges Congress to probe death, 18",
+   "USA Issue"
+  ],
+  [
+   "US: UBS counts 3,300 billionaires holding $19.7tn",
+   "UBS"
+  ],
+  [
+   "Austria: OSCE ministers meet in Vienna as Ukraine talks stall",
+   "OSCE"
+  ],
+  [
+   "Egypt: 20+ nations meet in Cairo on Sudan",
+   "Cairo talks"
+  ],
+  [
+   "Iran: three Kurdish journalists arrested in Abdanan",
+   "Iran reports"
+  ]
+ ],
+ "also_regions_fields": [
+  [
+   "E Asia",
+   "Culture"
+  ],
+  [
+   "E Asia",
+   "Justice"
+  ],
+  [
+   "E Asia",
+   "Tech"
+  ],
+  [
+   "E Asia",
+   "Tech"
+  ],
+  [
+   "E Asia",
+   "Politics"
+  ],
+  [
+   "E Asia",
+   "Justice"
+  ],
+  [
+   "E Asia",
+   "Crime"
+  ],
+  [
+   "E Asia",
+   "Diplomacy"
+  ],
+  [
+   "E Asia",
+   "Transport"
+  ],
+  [
+   "E Asia",
+   "Tech"
+  ],
+  [
+   "Oceania",
+   "Finance"
+  ],
+  [
+   "Oceania",
+   "Markets"
+  ],
+  [
+   "Oceania",
+   "Sport"
+  ],
+  [
+   "S Asia",
+   "Education"
+  ],
+  [
+   "S Asia",
+   "Sport"
+  ],
+  [
+   "S Asia",
+   "Justice"
+  ],
+  [
+   "S Asia",
+   "Politics"
+  ],
+  [
+   "S Asia",
+   "Crime"
+  ],
+  [
+   "SE Asia",
+   "Justice"
+  ],
+  [
+   "SE Asia",
+   "Politics"
+  ],
+  [
+   "SE Asia",
+   "Diplomacy"
+  ],
+  [
+   "SE Asia",
+   "Finance"
+  ],
+  [
+   "SE Asia",
+   "Justice"
+  ],
+  [
+   "SE Asia",
+   "Society"
+  ],
+  [
+   "Europe",
+   "Politics"
+  ],
+  [
+   "Europe",
+   "Transport"
+  ],
+  [
+   "Europe",
+   "Energy"
+  ],
+  [
+   "Europe",
+   "Health"
+  ],
+  [
+   "Europe",
+   "Culture"
+  ],
+  [
+   "N America",
+   "Politics"
+  ],
+  [
+   "N America",
+   "Justice"
+  ],
+  [
+   "N America",
+   "Finance"
+  ],
+  [
+   "Europe",
+   "Diplomacy"
+  ],
+  [
+   "Africa",
+   "Diplomacy"
+  ],
+  [
+   "Middle East",
+   "Media"
+  ]
+ ],
+ "cards": [
+  {
+   "date": "Fri 4 Dec",
+   "field": "Politics",
+   "headline": "Warren: Huang lied to Congress and should be prosecuted",
+   "kicker": "UNITED STATES · Washington",
+   "n": 2,
+   "region": "N America",
+   "scene": "capitol",
+   "source": "TechCrunch",
+   "summary": "Senator says the Nvidia chief misled the Senate on chips and his alleged-spy tie.",
+   "tag": "CONFIRMED"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Politics",
+   "headline": "Trump speaks at TSMC groundbreak and defence forum",
+   "kicker": "UNITED STATES · Arizona",
+   "n": 3,
+   "region": "N America",
+   "scene": "fab",
+   "source": "Reuters",
+   "summary": "President speaks at the Arizona chip site, then at the Reagan forum.",
+   "tag": "OFFICIAL"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Finance",
+   "headline": "T. Rowe Price raises $880m for late-stage start-ups",
+   "kicker": "UNITED STATES · Markets",
+   "n": 4,
+   "region": "N America",
+   "scene": "chart",
+   "source": "TechCrunch",
+   "summary": "The raise targets private firms staying private longer as IPO windows stay shut.",
+   "tag": "CONFIRMED"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Health",
+   "headline": "Record flu hospitalisations in England for time of year",
+   "kicker": "ENGLAND · Health",
+   "n": 5,
+   "region": "Europe",
+   "scene": "hospital",
+   "source": "The Guardian",
+   "summary": "Flu admissions hit a record for early December; hospitals warn of a hard winter.",
+   "tag": "CONFIRMED"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Markets",
+   "headline": "Nikkei opens at 61,662.66 as chip stocks lead",
+   "kicker": "JAPAN · Markets",
+   "n": 6,
+   "region": "E Asia",
+   "scene": "board",
+   "source": "TradingView / WSJ",
+   "summary": "Tokyo starts Friday up 0.1%; Kioxia and Advantest climb while autos and brokers fall.",
+   "tag": "OFFICIAL"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Justice",
+   "headline": "Hooch toll rises to 15; nine held as CM orders probe",
+   "kicker": "INDIA · Odisha",
+   "n": 7,
+   "region": "S Asia",
+   "scene": "court",
+   "source": "The Hindu",
+   "summary": "Deaths in Balasore climb after suspected spurious liquor; a top-level inquiry is ordered.",
+   "tag": "CONFIRMED"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Tech",
+   "headline": "NBN Co awards A$690m in apartment fibre upgrades",
+   "kicker": "AUSTRALIA · Telecoms",
+   "n": 8,
+   "region": "Oceania",
+   "scene": "fibre",
+   "source": "Australian Herald",
+   "summary": "Downer, ServiceStream and Ventia will wire flats in every state under a five-year deal.",
+   "tag": "OFFICIAL"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Diplomacy",
+   "headline": "US Embassy halts consular work after security incident",
+   "kicker": "PHILIPPINES · Manila",
+   "n": 9,
+   "region": "SE Asia",
+   "scene": "embassy",
+   "source": "Philippine Star",
+   "summary": "Consular operations stop over a security incident; the embassy gives no further detail.",
+   "tag": "REPORTED"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Energy",
+   "headline": "Seoul unveils EV plan: 2m cars a year by 2030",
+   "kicker": "SOUTH KOREA · Energy",
+   "n": 10,
+   "region": "E Asia",
+   "scene": "ev",
+   "source": "Korea News",
+   "summary": "Tax credits and battery subscriptions aim to lift output and local parts above 90%.",
+   "tag": "OFFICIAL"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Sport",
+   "headline": "Game 9 today: Sindarov, 5–3 up, has White",
+   "kicker": "SWITZERLAND · Chess",
+   "n": 11,
+   "region": "Europe",
+   "scene": "chess",
+   "source": "Chess.com",
+   "summary": "Gukesh must strike back in Geneva at 15:00 CET, the last game before a rest day.",
+   "tag": "OFFICIAL"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Transport",
+   "headline": "KAI adds Bogor Line trips from today",
+   "kicker": "INDONESIA · Transport",
+   "n": 12,
+   "region": "SE Asia",
+   "scene": "train",
+   "source": "Indonesia Issue",
+   "summary": "Four extra trips and more Cikarang Line capacity start under the new 2026 timetable.",
+   "tag": "OFFICIAL"
+  },
+  {
+   "date": "Fri 4 Dec",
+   "field": "Sport",
+   "headline": "Torino turn 120 as Bologna host Roma tonight",
+   "kicker": "ITALY · Football",
+   "n": 13,
+   "region": "Europe",
+   "scene": "stadium",
+   "source": "Italy Issue",
+   "summary": "The Turin club marks its anniversary; Roma visit Bologna with the table tightening.",
+   "tag": "CONFIRMED"
+  }
+ ],
+ "date_line": "Friday 4 December 2026",
+ "datecheck": "Not Friday news, so left out: Kyiv mall strike kills 4 · Nepal flood toll 5,366 · India quota bills pass · Carney drops 2030 target · Turkey 5.5 quake · El Niño strongest on record · Gaza floods drown boy, 5 · Ford recalls 704,000 SUVs · UAE quits Sudan Quad · Bitcoin falls 14% · Chess Game 8 drawn — all Dec 2–3.",
+ "lead": {
+  "date": "Fri 4 Dec",
+  "field": "Diplomacy",
+  "headline": "Kim comes home from China after first state visit in 40 years",
+  "kicker": "NORTH KOREA · CHINA · DIPLOMACY",
+  "n": 1,
+  "region": "E Asia",
+  "source": "KCNA via Reuters",
+  "summary": "KCNA says Kim Jong Un crossed back into the North at dawn, calling the trip a step to a “new higher stage” in ties with Beijing.",
+  "tag": "CONFIRMED",
+  "timeline": [
+   [
+    "TUE",
+    "Talks with Xi in Beijing"
+   ],
+   [
+    "WED",
+    "Tea and lunch, Zhongnanhai"
+   ],
+   [
+    "THU",
+    "Tianjin tour; train home"
+   ],
+   [
+    "FRI",
+    "Crosses border at dawn"
+   ]
+  ],
+  "why": "The first state visit by a North Korean leader to China in over four decades, sealing a week of pledges on trade and cross-border works."
+ },
+ "map_pins": [
+  [
+   112,
+   47,
+   "1",
+   "Pyongyang"
+  ],
+  [
+   -84,
+   36,
+   "2",
+   "Washington"
+  ],
+  [
+   -114,
+   32,
+   "3",
+   "Arizona"
+  ],
+  [
+   -66,
+   44,
+   "4",
+   "New York"
+  ],
+  [
+   -4,
+   52,
+   "5",
+   "London"
+  ],
+  [
+   143,
+   40,
+   "6",
+   "Tokyo"
+  ],
+  [
+   87,
+   21,
+   "7",
+   "Balasore"
+  ],
+  [
+   151,
+   -34,
+   "8",
+   "Sydney"
+  ],
+  [
+   121,
+   15,
+   "9",
+   "Manila"
+  ],
+  [
+   128,
+   33,
+   "10",
+   "Seoul"
+  ],
+  [
+   6,
+   46,
+   "11",
+   "Geneva"
+  ],
+  [
+   107,
+   -6,
+   "12",
+   "Jakarta"
+  ],
+  [
+   16,
+   40,
+   "13",
+   "Turin"
+  ]
+ ],
+ "subhead": "Kim comes home from China  ·  Warren: Huang lied to Congress  ·  Trump at TSMC groundbreak",
+ "utc_strip": [
+  [
+   "00:01",
+   "Nikkei opens"
+  ],
+  [
+   "00:20",
+   "Nikkei +0.2%"
+  ],
+  [
+   "00:30",
+   "Heat host Wizards"
+  ],
+  [
+   "01:00",
+   "Bulls host Cavaliers"
+  ],
+  [
+   "14:00",
+   "Chess Game 9"
+  ],
+  [
+   "19:45",
+   "Bologna host Roma"
+  ]
+ ]
+}
